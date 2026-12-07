@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灵签阁 · AI 决策占卜</title>
+<style>
+  :root{
+    --bg:#f6f1e7;
+    --paper:#fffdf8;
+    --ink:#302b25;
+    --muted:#8b8072;
+    --line:#e7dcc8;
+    --red:#b23a2e;
+    --gold:#c39a2e;
+    --green:#4f7a5b;
+    --blue:#55779a;
+    --shadow:0 10px 34px rgba(88,64,32,.09);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{
+    margin:0;
+    color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+    background:
+      radial-gradient(circle at 12% 8%,rgba(195,154,46,.10),transparent 34%),
+      radial-gradient(circle at 88% 22%,rgba(178,58,46,.08),transparent 30%),
+      linear-gradient(165deg,#fbf8f1 0%,var(--bg) 100%);
+    min-height:100vh;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:34px 20px 64px}
+  header{text-align:center;margin-bottom:28px}
+  .brand{display:flex;align-items:center;justify-content:center;gap:14px}
+  .brand-mark{
+    width:46px;height:46px;display:grid;place-items:center;
+    border:2px solid var(--red);border-radius:8px;color:var(--red);
+    font-family:"Songti SC","Noto Serif SC",serif;font-size:26px;
+    transform:rotate(-4deg);background:rgba(178,58,46,.05);
+  }
+  h1{font-family:"Songti SC","Noto Serif SC",serif;font-size:34px;margin:0;letter-spacing:3px}
+  .subtitle{margin:10px 0 0;color:var(--muted);font-size:14px;letter-spacing:1px}
+  .badge{
+    display:inline-block;margin-top:12px;padding:4px 12px;border-radius:999px;
+    border:1px solid var(--line);background:#fff;color:var(--muted);font-size:12px;
+  }
+  .card{
+    background:var(--paper);border:1px solid var(--line);border-radius:18px;
+    padding:24px 26px;box-shadow:var(--shadow);margin-bottom:20px;
+  }
+  .card h2{font-family:"Songti SC","Noto Serif SC",serif;font-size:20px;margin:0 0 16px;letter-spacing:1px}
+  label.field-label{display:block;font-size:14px;font-weight:600;margin-bottom:9px}
+  textarea{
+    width:100%;min-height:88px;resize:vertical;padding:14px 15px;
+    border:1px solid var(--line);border-radius:12px;background:#fff;
+    font-size:15px;line-height:1.7;color:var(--ink);outline:none;
+    transition:border-color .2s,box-shadow .2s;
+  }
+  textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(195,154,46,.13)}
+  .examples{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px;align-items:center}
+  .examples span{font-size:12px;color:var(--muted)}
+  .chip-btn{
+    border:1px dashed var(--line);background:#fffdf7;color:#6f6455;
+    border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer;transition:.2s;
+  }
+  .chip-btn:hover{border-color:var(--red);color:var(--red);background:#fff8f5}
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+  .mode{
+    border:1px solid var(--line);background:#fff;border-radius:12px;padding:13px 8px;
+    cursor:pointer;text-align:center;transition:.2s;color:#6f6455;
+  }
+  .mode svg{display:block;margin:0 auto 6px}
+  .mode b{display:block;font-size:14px;font-weight:600}
+  .mode small{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+  .mode:hover{border-color:var(--gold);transform:translateY(-2px)}
+  .mode.active{border-color:var(--red);background:#fff7f4;color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+  .mode.active small{color:#a2655b}
+  .primary{
+    width:100%;border:none;border-radius:12px;padding:14px;cursor:pointer;
+    background:linear-gradient(135deg,#b23a2e,#8e2c23);color:#fff;
+    font-size:16px;letter-spacing:3px;font-family:"Songti SC","Noto Serif SC",serif;
+    box-shadow:0 8px 20px rgba(178,58,46,.24);transition:.2s;
+  }
+  .primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 12px 24px rgba(178,58,46,.3)}
+  .primary:disabled{opacity:.55;cursor:wait}
+  .hint{color:var(--red);font-size:12px;min-height:16px;margin-top:9px}
+  .stage{min-height:210px;display:grid;place-items:center;text-align:center}
+  .stage-tip{color:var(--muted);font-size:13px;letter-spacing:1px;margin-top:14px}
+  .tube{animation:shake .42s ease-in-out infinite;transform-origin:bottom center}
+  @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-11deg)}75%{transform:rotate(11deg)}}
+  .draw-reveal{animation:rise .5s cubic-bezier(.2,.8,.3,1)}
+  @keyframes rise{from{opacity:0;transform:translateY(24px) rotate(-6deg)}to{opacity:1;transform:none}}
+  .slip{
+    display:inline-block;background:#fff9ea;border:1px solid #d9c492;
+    border-left:5px solid var(--red);border-radius:6px;padding:18px 26px;
+    box-shadow:0 10px 26px rgba(90,60,20,.14);
+  }
+  .slip .num{font-family:"Songti SC",serif;font-size:42px;color:var(--red);line-height:1}
+  .slip .txt{font-size:12px;color:var(--muted);margin-top:8px;letter-spacing:2px}
+  .coins{display:flex;gap:16px;justify-content:center}
+  .coin{
+    width:58px;height:58px;border-radius:50%;background:linear-gradient(145deg,#e8cb7f,#b8923b);
+    border:3px solid #96732a;display:grid;place-items:center;position:relative;
+    font-family:"Songti SC",serif;font-size:17px;color:#5b4518;
+    box-shadow:inset 0 0 0 5px rgba(255,255,255,.25),0 6px 12px rgba(100,75,25,.18);
+  }
+  .coin::after{content:"";width:16px;height:16px;background:#f6f1e7;border:2px solid #96732a;border-radius:3px;position:absolute}
+  .coin span{position:relative;z-index:1;margin-top:-26px}
+  .coin.flip{animation:flip .5s ease}
+  @keyframes flip{0%{transform:rotateY(0) translateY(0)}50%{transform:rotateY(360deg) translateY(-18px)}100%{transform:rotateY(720deg) translateY(0)}}
+  .hex-lines{display:flex;flex-direction:column-reverse;gap:5px;margin-top:14px;align-items:center}
+  .yao{display:flex;align-items:center;gap:10px}
+  .bars{display:flex;gap:8px;width:76px}
+  .bar{height:7px;border-radius:4px;background:var(--ink)}
+  .bar.full{width:76px}
+  .bar.half{width:34px}
+  .yao-label{font-size:11px;color:var(--muted);width:72px;text-align:left}
+  .yao-label em{color:var(--red);font-style:normal}
+  .cups{display:flex;gap:26px;justify-content:center}
+  .cup{width:56px;height:34px;border-radius:0 0 56px 56px;background:linear-gradient(#d9b26a,#a97f34);border:2px solid #8d6a2b;box-shadow:0 6px 12px rgba(90,60,20,.18)}
+  .cup.yang{border-radius:56px 56px 0 0;background:linear-gradient(#a97f34,#d9b26a)}
+  .cup.flip{animation:cupflip .55s ease}
+  @keyframes cupflip{50%{transform:rotateX(180deg) translateY(-20px)}}
+  .result-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;border-bottom:1px dashed var(--line);padding-bottom:18px}
+  .eyebrow{font-size:12px;color:var(--muted);letter-spacing:2px}
+  .result-head h2{font-size:26px;margin:7px 0 12px}
+  .poem{font-family:"Songti SC","Noto Serif SC",serif;font-size:17px;line-height:1.9;color:#5c5145;margin:0}
+  .stamp{
+    flex:0 0 auto;width:66px;height:66px;border:3px double var(--red);border-radius:8px;
+    display:grid;place-items:center;color:var(--red);transform:rotate(7deg);
+    font-family:"Songti SC",serif;font-size:22px;letter-spacing:2px;background:rgba(178,58,46,.04);
+  }
+  .stamp.mid{color:var(--gold);border-color:var(--gold);background:rgba(195,154,46,.05)}
+  .stamp.low{color:var(--muted);border-color:var(--muted);background:rgba(139,128,114,.05)}
+  .score{margin:20px 0 8px}
+  .score-top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px}
+  .score-top b{color:var(--ink);font-size:16px}
+  .track{height:10px;background:#f0e9dc;border-radius:99px;overflow:hidden}
+  .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#d8b25a,var(--red));transition:width .8s cubic-bezier(.2,.8,.3,1)}
+  .verdict{font-family:"Songti SC",serif;font-size:19px;color:var(--red);margin:14px 0 8px}
+  .analysis{font-size:14px;line-height:2;color:#51483e}
+  .section-title{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:1px;margin:22px 0 10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:#f7f2e8;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12px;color:#6b6054}
+  .chip.warn{background:#fff3f0;border-color:#efc9c1;color:var(--red)}
+  .advice{list-style:none;padding:0;margin:0;counter-reset:a}
+  .advice li{position:relative;padding:9px 0 9px 34px;border-bottom:1px dashed var(--line);font-size:14px;line-height:1.7;color:#51483e}
+  .advice li::before{
+    counter-increment:a;content:counter(a);position:absolute;left:0;top:9px;
+    width:22px;height:22px;border-radius:50%;background:#f6eccf;color:#8a6b1f;
+    display:grid;place-items:center;font-size:11px;font-weight:700;
+  }
+  .lucky{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .lucky div{background:#faf6ed;border:1px solid var(--line);border-radius:10px;padding:11px 6px;text-align:center}
+  .lucky small{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+  .lucky b{font-size:14px;color:#5a4f42}
+  .actions{display:flex;gap:10px;margin-top:24px}
+  .ghost{
+    flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px;
+    cursor:pointer;color:#6b6054;font-size:13px;transition:.2s;
+  }
+  .ghost:hover{border-color:var(--red);color:var(--red)}
+  .history-head{display:flex;justify-content:space-between;align-items:center}
+  .history-head h2{margin:0}
+  .link-btn{border:none;background:none;color:var(--muted);font-size:12px;cursor:pointer}
+  .link-btn:hover{color:var(--red)}
+  .history-list{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+  .history-item{
+    display:flex;justify-content:space-between;gap:12px;align-items:center;
+    border:1px solid var(--line);border-radius:10px;padding:11px 13px;cursor:pointer;
+    background:#fff;transition:.2s;
+  }
+  .history-item:hover{border-color:var(--gold);background:#fffdf6}
+  .history-item .q{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%}
+  .history-item .meta{font-size:11px;color:var(--muted)}
+  .history-item .s{font-size:13px;color:var(--red);font-weight:700}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:20px 0}
+  footer{text-align:center;color:var(--muted);font-size:12px;line-height:1.9;margin-top:30px}
+  details{margin-top:16px;font-size:12px;color:var(--muted)}
+  details summary{cursor:pointer}
+  details p{margin:8px 0 0;line-height:1.8}
+  @media(max-width:640px){
+    .wrap{padding:22px 14px 48px}
+    h1{font-size:26px}
+    .card{padding:18px}
+    .modes{grid-template-columns:1fr 1fr 1fr;gap:6px}
+    .mode{padding:10px 2px}
+    .mode small{display:none}
+    .result-head h2{font-size:21px}
+    .poem{font-size:15px}
+    .lucky{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="brand-mark">签</div>
+      <div>
+        <h1>灵签阁</h1>
+        <p class="subtitle">AI 决策占卜 · 帮你看清心里那杆秤</p>
+      </div>
+    </div>
+    <div class="badge">本地 AI 引擎 · 无需联网 · 打开即用</div>
+  </header>
+
+  <section class="card">
+    <label class="field-label" for="question">你心里在问什么事？</label>
+    <textarea id="question" placeholder="例如：下周要不要向老板提加薪？把你想做的事、顾虑写清楚，解读会更贴合。"></textarea>
+    <div class="examples">
+      <span>试试：</span>
+      <button class="chip-btn" data-q="下周要不要向老板提加薪？有点犹豫。">要不要提加薪</button>
+      <button class="chip-btn" data-q="该不该跟认识三年的朋友一起创业？担心亏钱。">合伙创业</button>
+      <button class="chip-btn" data-q="这个周末适不适合表白？">周末表白</button>
+      <button class="chip-btn" data-q="现在入手新能源股票合适吗？怕有风险。">投资时机</button>
+    </div>
+    <div class="modes" id="modes">
+      <button class="mode active" data-mode="lot">
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 8h14l-2 18H10L8 8Z"/><path d="M7 7h16M12 3v5M18 3v5"/></svg>
+        <b>求签问卜</b><small>灵签一百支</small>
+      </button>
+      <button class="mode" data-mode="hex">
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2"><circle cx="15" cy="15" r="11"/><rect x="12" y="12" width="6" height="6"/></svg>
+        <b>六爻铜钱</b><small>三钱六爻成卦</small>
+      </button>
+      <button class="mode" data-mode="jiao">
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12c0 7 4 12 11 12s11-5 11-12"/><path d="M4 12h22"/></svg>
+        <b>掷筊问事</b><small>一问即得答案</small>
+      </button>
+    </div>
+    <button class="primary" id="startBtn">诚 心 起 卦</button>
+    <div class="hint" id="hint"></div>
+  </section>
+
+  <section class="card">
+    <div class="stage" id="stage">
+      <div>
+        <svg width="72" height="72" viewBox="0 0 72 72" fill="none" stroke="#d5c7ad" stroke-width="1.6"><circle cx="36" cy="36" r="30"/><path d="M36 18v36M18 36h36"/><circle cx="36" cy="36" r="12"/></svg>
+        <p class="stage-tip">写下所问之事，然后选择一种占问方式</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="result" hidden></section>
+
+  <section class="card">
+    <div class="history-head">
+      <h2>占问记录</h2>
+      <button class="link-btn" id="clearHistory">清空记录</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </section>
+
+  <footer>
+    占卜结果由本地规则、概率模型与语义关键字生成，仅供娱乐与自我梳理参考，不构成任何决策建议。<br>
+    真正的答案，往往在你写下问题的那一刻就已经浮现了一半。
+    <details>
+      <summary>这个"AI 引擎"是怎么工作的？</summary>
+      <p>它会从你的问题中识别领域（事业、感情、财务、学业、出行）与情绪倾向，结合签文或卦象的基础吉凶分，再叠加风险词、机会词、紧迫度权重，最后用模板组合生成解读、行动建议与幸运锦囊。全过程在浏览器本地完成，不上传任何内容。</p>
+    </details>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s){ return document.querySelector(s); };
+  var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+  function esc(s){
+    return String(s).replace(/[&<>"']/g,function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function clamp(n,a,b){ return Math.max(a,Math.min(b,n)); }
+  function hash(s){
+    var h=2166136261;
+    for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); }
+    return Math.abs(h>>>0);
+  }
+  function pickBy(arr,seed){ return arr[seed%arr.length]; }
+
+  /* ========== 灵签库 ========== */
+  var SIGNS = [
+    {level:"上上",score:92,poem:"风云际会遇良时，一举成名天下知",note:"时机成熟，宜果断行动"},
+    {level:"上上",score:90,poem:"明月当空照前程，万事顺遂福星临",note:"前路明朗，可放心推进"},
+    {level:"上",score:79,poem:"春暖花开正当时，乘风破浪会有期",note:"顺势而为，进展可期"},
+    {level:"上",score:77,poem:"宝剑锋从磨砺出，梅花香自苦寒来",note:"先苦后甜，坚持会有回报"},
+    {level:"上",score:76,poem:"贵人相助路通达，好事多磨终有成",note:"宜主动寻求支持"},
+    {level:"中",score:62,poem:"舟行江上遇微风，不进则退须用功",note:"平稳之中仍需发力"},
+    {level:"中",score:60,poem:"云开月明尚可期，且待三思而后行",note:"不加思考易生波折"},
+    {level:"中",score:59,poem:"门前喜鹊报佳音，小事可成大事情",note:"从小处着手更容易成功"},
+    {level:"中",score:58,poem:"山路弯弯尚未平，行至高处自清明",note:"过程曲折，结果尚可"},
+    {level:"中",score:57,poem:"一叶扁舟渡大江，风平浪静任翱翔",note:"按部就班即可"},
+    {level:"中下",score:44,poem:"雾里看花花不明，且待日出再启程",note:"信息不足，宜再观察"},
+    {level:"中下",score:43,poem:"好事先磨心不定，多求指导少独行",note:"避免一意孤行"},
+    {level:"中下",score:41,poem:"江河流日夜，心事久难平",note:"拖延会消耗你的信心"},
+    {level:"下",score:30,poem:"风雨交加路难行，退一步海阔天空",note:"此时不宜强进"},
+    {level:"下",score:28,poem:"镜花水月终成空，莫把虚名当实功",note:"警惕表面上的利好"},
+    {level:"下",score:26,poem:"孤舟夜渡无人问，且待明春再问津",note:"时机未到，宜守不宜攻"}
+  ];
+
+  /* ========== 六十四卦 ========== */
+  var HEX_NAMES = ("乾为天,天泽履,天火同人,天雷无妄,天风姤,天水讼,天山遁,天地否,"+
+    "泽天夬,兑为泽,泽火革,泽雷随,泽风大过,泽水困,泽山咸,泽地萃,"+
+    "火天大有,火泽睽,离为火,火雷噬嗑,火风鼎,火水未济,火山旅,火地晋,"+
+    "雷天大壮,雷泽归妹,雷火丰,震为雷,雷风恒,雷水解,雷山小过,雷地豫,"+
+    "风天小畜,风泽中孚,风火家人,风雷益,巽为风,风水涣,风山渐,风地观,"+
+    "水天需,水泽节,水火既济,水雷屯,水风井,坎为水,水山蹇,水地比,"+
+    "山天大畜,山泽损,山火贲,山雷颐,山风蛊,山水蒙,艮为山,山地剥,"+
+    "地天泰,地泽临,地火明夷,地雷复,地风升,地水师,地山谦,坤为地").split(",");
+  var TRIG_BY_BITS = [
+    {name:"坤",symbol:"☷",el:"地",fortune:5},
+    {name:"艮",symbol:"☶",el:"山",fortune:5},
+    {name:"坎",symbol:"☵",el:"水",fortune:4},
+    {name:"巽",symbol:"☴",el:"风",fortune:6},
+    {name:"震",symbol:"☳",el:"雷",fortune:6},
+    {name:"离",symbol:"☲",el:"火",fortune:7},
+    {name:"兑",symbol:"☱",el:"泽",fortune:7},
+    {name:"乾",symbol:"☰",el:"天",fortune:9}
+  ];
+  var TRIG_ORDER = ["乾","兑","离","震","巽","坎","艮","坤"];
+  var HARMONY = {"天水":4,"地天":4,"风火":3,"雷风":3,"山泽":3,"泽山":3,"水火":-4,"火水":-4,"风地":-2,"地风":-2,"天山":-2,"山水":-2};
+
+  /* ========== 语义分析词典 ========== */
+  var DOMAINS = [
+    {key:"事业",words:["工作","跳槽","老板","领导","升职","加薪","面试","创业","项目","客户","同事","辞职","职场","汇报","合作","合伙"],
+     reading:"事情的成败往往不在能力，而在时机与协作方式是否对齐。",
+     advice:["先列出可验证的最小目标，用结果代替猜测","与关键人提前沟通，确认对方真实预期","把风险写下来，并为每一步准备退路","若涉及变动，先摸清团队氛围与职责边界"]},
+    {key:"感情",words:["表白","恋爱","分手","结婚","相亲","喜欢","暧昧","复合","追求","约会","感情","对象","告白"],
+     reading:"关系里的犹豫，多半来自对结果的不确定，而不是心意本身。",
+     advice:["先确认自己真正想要的关系是什么","用一次轻松的对话试探，而非仓促表态","给彼此留出观察时间，不急于定义关系","别用想象中的对方替现实中的对方做决定"]},
+    {key:"财务",words:["投资","股票","基金","买房","借钱","花钱","买车","理财","收益","亏损","成本","价格","入手","炒"],
+     reading:"数字上的判断容易，难的是对波动的心理承受力。",
+     advice:["先做最坏情况测算，确认亏损在可承受范围","避免一次性投入全部资金，分批试行","核对信息来源，警惕高收益承诺","设定明确的止盈止损线并严格执行"]},
+    {key:"学业",words:["考试","考研","学习","论文","留学","报名","复习","录取","备考","课程","答辩"],
+     reading:"持续的投入比一时的冲刺更能决定最终结果。",
+     advice:["把大目标拆成每天可完成的小清单","优先攻克薄弱项，而不是重复已掌握的内容","寻找往届经验或导师反馈，少走弯路"]},
+    {key:"出行",words:["旅行","出差","搬家","出行","机票","行程","出发","旅游","搬","路程"],
+     reading:"行程本身不难，难的是突发状况下的应变。",
+     advice:["提前查看天气与交通，预留缓冲时间","重要事项准备一个备选方案","旅途中保持沟通，让家人知晓行程"]},
+    {key:"综合",words:[],
+     reading:"你纠结的不是能不能做，而是做了之后能否接受那个结果。",
+     advice:["先明确你最在意的结果是什么","用三天时间观察，再做最终决定","把决定写成两列：得与失，逐条核对","问问自己：一年后回头看，会不会后悔没试"]}
+  ];
+  var RISK_WORDS = ["风险","亏","损失","失败","后悔","害怕","担心","犹豫","纠结","被骗","压力","代价","不稳"];
+  var OPP_WORDS = ["机会","突破","改变","挑战","梦想","增长","收入","转机","前景","值得"];
+  var URGENT_WORDS = ["今天","明天","马上","立刻","紧急","尽快","这周","下周"];
+  var TIERS = [
+    {min:78,short:"大吉",cls:"",label:"大吉 · 放手去做",closes:["时机偏佳，可先小步试水，再逐步加码。","当下具备推进的条件，别让犹豫消耗掉窗口期。","顺势而为，但承诺过的事情记得兑现。"]},
+    {min:60,short:"小吉",cls:"",label:"小吉 · 谋定后动",closes:["方向可行，关键在于执行节奏而非再想一遍。","总体向好，把细节补齐之后再行动会更稳。","可以推进，但记得给自己留一条退路。"]},
+    {min:42,short:"平",cls:"mid",label:"平 · 谨慎观望",closes:["建议再收集一轮信息，避免凭冲动做决定。","当前信号中性，先小范围验证再扩大投入。","不必急着表态，让事实再多走一步。"]},
+    {min:0,short:"缓",cls:"low",label:"不吉 · 暂缓为宜",closes:["当前阻力偏大，把精力放在准备而非推进上。","此时强求容易事倍功半，不妨先退半步。","建议搁置一阵，等条件更清晰时再重新审视。"]}
+  ];
+
+  function analyzeQuestion(q){
+    var scored = DOMAINS.map(function(d){
+      var n = 0;
+      d.words.forEach(function(w){ if(q.indexOf(w)>=0) n++; });
+      return {d:d,n:n};
+    }).sort(function(a,b){ return b.n-a.n; });
+    var domain = scored[0].n>0 ? scored[0].d : DOMAINS[DOMAINS.length-1];
+    var found = domain.words.filter(function(w){ return q.indexOf(w)>=0; }).slice(0,3);
+    var risks = RISK_WORDS.filter(function(w){ return q.indexOf(w)>=0; });
+    var opps = OPP_WORDS.filter(function(w){ return q.indexOf(w)>=0; });
+    var urgent = URGENT_WORDS.some(function(w){ return q.indexOf(w)>=0; });
+    var m = q.match(/(?:要不要|该不该|适不适合|能不能|是否|考虑|打算|入手)([^?？。，,]{1,18})/);
+    var subject = (m && m[1] && m[1].trim()) ? m[1].trim() : q.replace(/[?？。，,！!\s]/g," ").trim().slice(0,14);
+    if(!subject) subject = "这件事";
+    return {domain:domain,found:found,risks:risks,opps:opps,urgent:urgent,subject:subject};
+  }
+
+  function interpret(question, raw){
+    var a = analyzeQuestion(question);
+    var seed = hash(question + raw.sourceText + raw.base);
+    var jitter = (seed % 7) - 3;
+    var score = clamp(raw.base - Math.min(14,a.risks.length*5) + Math.min(10,a.opps.length*4) - (a.urgent?5:0) + jitter, 12, 97);
+    var tier = TIERS.filter(function(t){ return score>=t.min; })[0];
+    var opens = [
+      raw.sourceText+"传来的信号是："+raw.baseNote,
+      "依据"+raw.sourceText+"的意象，"+raw.baseNote+"。",
+      raw.sourceText+"落在这一象，核心提示是「"+raw.baseNote+"」。"
+    ];
+    var mids = [
+      "回到你问的「"+a.subject+"」，"+a.domain.reading,
+      "就「"+a.subject+"」这件事来说，"+a.domain.reading,
+      "把问题聚焦到「"+a.subject+"」上，"+a.domain.reading
+    ];
+    var analysis = pickBy(opens,seed) + "。" + pickBy(mids,Math.floor(seed/3)) + pickBy(tier.closes,Math.floor(seed/7));
+    var advicePool = a.domain.advice.concat([tier.closes[seed%tier.closes.length]]);
+    var advice = [];
+    var start = seed % advicePool.length;
+    for(var i=0;i<3;i++){ advice.push(advicePool[(start+i)%advicePool.length]); }
+    var colors = ["朱红","月白","墨青","鎏金","竹绿","藕粉"];
+    var numbers = [2,3,5,6,8,9];
+    var dirs = ["东","南","西","北","东南"];
+    var times = ["辰时","午时","申时","酉时","亥时"];
+    return {
+      time:new Date().toLocaleString("zh-CN",{hour12:false}),
+      question:question, mode:raw.mode, modeName:raw.modeName,
+      sourceText:raw.sourceText, poem:raw.poem, detail:raw.detail,
+      score:score, tier:Object.assign({},tier), analysis:analysis,
+      domain:a.domain.key, subject:a.subject,
+      found:a.found, risks:a.risks, opps:a.opps,
+      advice:advice,
+      lucky:{color:pickBy(colors,seed+1),number:pickBy(numbers,seed+2),dir:pickBy(dirs,seed+3),time:pickBy(times,seed+4)}
+    };
+  }
+
+  /* ========== 三种占问动画 ========== */
+  var tubeSVG = '<svg width="120" height="150" viewBox="0 0 120 150">'+
+    '<rect x="46" y="6" width="28" height="42" rx="4" fill="#fff8e8" stroke="#b23a2e" stroke-width="2"/>'+
+    '<text x="60" y="34" text-anchor="middle" fill="#b23a2e" font-size="19" font-family="serif">签</text>'+
+    '<rect x="33" y="40" width="54" height="103" rx="9" fill="#c8a86a" stroke="#8a6b32" stroke-width="3"/>'+
+    '<rect x="28" y="32" width="64" height="17" rx="6" fill="#b08b45" stroke="#7a5d2a" stroke-width="3"/>'+
+    '<line x1="45" y1="55" x2="45" y2="136" stroke="#a8833f" stroke-width="2"/>'+
+    '<line x1="75" y1="55" x2="75" y2="136" stroke="#a8833f" stroke-width="2"/>'+
+    '</svg>';
+
+  function animateLot(){
+    $("#stage").innerHTML = '<div><div class="tube">'+tubeSVG+'</div><p class="stage-tip">签筒摇动中，静心默念所问之事…</p></div>';
+    return sleep(1550).then(function(){
+      var num = 1 + Math.floor(Math.random()*100);
+      var sign = SIGNS[(num-1)%SIGNS.length];
+      $("#stage").innerHTML = '<div class="draw-reveal"><div class="slip"><div class="num">'+num+'</div><div class="txt">第 '+num+' 签 · '+sign.level+'</div></div><p class="stage-tip">灵签已出，正在解读…</p></div>';
+      return sleep(650).then(function(){
+        return {mode:"lot",modeName:"求签问卜",base:sign.score,sourceText:"第"+num+"签（"+sign.level+"）",
+          baseNote:sign.note,poem:sign.poem,detail:"灵签 · "+sign.level};
+      });
+    });
+  }
+
+  function tossCoin(){ return Math.random()<0.5 ? 3 : 2; }
+  function yaoLine(line){
+    if(line.sum===7) return {bars:"full",label:"少阳"};
+    if(line.sum===9) return {bars:"full",label:"<em>老阳（动）</em>"};
+    if(line.sum===8) return {bars:"half",label:"少阴"};
+    return {bars:"half",label:"<em>老阴（动）</em>"};
+  }
+  function animateHex(){
+    $("#stage").innerHTML = '<div><div class="coins"><div class="coin"></div><div class="coin"></div><div class="coin"></div></div>'+
+      '<p class="stage-tip">铜钱起卦中，共掷六次…</p><div class="hex-lines" id="hexLines"></div></div>';
+    var lines = [];
+    function step(i){
+      if(i===6){
+        return sleep(400).then(function(){
+          var lowerBits = [lines[0],lines[1],lines[2]].map(function(l){ return l.yang?1:0; });
+          var upperBits = [lines[3],lines[4],lines[5]].map(function(l){ return l.yang?1:0; });
+          var lower = TRIG_BY_BITS[lowerBits[0]*4+lowerBits[1]*2+lowerBits[2]];
+          var upper = TRIG_BY_BITS[upperBits[0]*4+upperBits[1]*2+upperBits[2]];
+          var name = HEX_NAMES[TRIG_ORDER.indexOf(upper.name)*8+TRIG_ORDER.indexOf(lower.name)];
+          var moving = lines.filter(function(l){ return l.moving; }).length;
+          var base = 36 + Math.round((upper.fortune+lower.fortune)*2.2) + moving*2 + (HARMONY[upper.name+lower.name]||0);
+          var note = moving>2 ? "变爻较多，事情仍处于变化之中" : (moving>0 ? "有关键细节将发生变化" : "局势相对稳定，按现状推演即可");
+          var poem = "上卦"+upper.symbol+upper.name+"（"+upper.el+"），下卦"+lower.symbol+lower.name+"（"+lower.el+"）。"+name+"之象，"+note+"。";
+          $("#stage .stage-tip").textContent = name+" · 卦象已成";
+          return {mode:"hex",modeName:"六爻铜钱",base:clamp(base,20,95),sourceText:"第"+name+"卦",
+            baseNote:note,poem:poem,detail:"本卦 · "+name+(moving?"（"+moving+"个动爻）":"")};
+        });
+      }
+      var coins = [tossCoin(),tossCoin(),tossCoin()];
+      var sum = coins[0]+coins[1]+coins[2];
+      var line = {sum:sum,yang:(sum===7||sum===9),moving:(sum===6||sum===9)};
+      lines.push(line);
+      var coinEls = $$(".coin");
+      coinEls.forEach(function(c){ c.textContent=""; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); });
+      return sleep(500).then(function(){
+        coinEls.forEach(function(c,idx){
+          c.classList.remove("flip");
+          c.innerHTML = "<span>"+(coins[idx]===3?"阳":"阴")+"</span>";
+        });
+        var y = yaoLine(line);
+        var barHTML = y.bars==="full" ? '<span class="bar full"></span>' : '<span class="bar half"></span><span class="bar half"></span>';
+        $("#hexLines").insertAdjacentHTML("beforeend",'<div class="yao"><span class="bars">'+barHTML+'</span><span class="yao-label">第'+(i+1)+'爻 · '+y.label+'</span></div>');
+        return sleep(220).then(function(){ return step(i+1); });
+      });
+    }
+    return step(0);
+  }
+
+  function animateJiao(){
+    $("#stage").innerHTML = '<div><div class="cups"><div class="cup"></div><div class="cup"></div></div><p class="stage-tip">筊杯掷出中…</p></div>';
+    $$(".cup").forEach(function(c){ c.classList.add("flip"); });
+    return sleep(700).then(function(){
+      var a = Math.random()<0.5?0:1, b = Math.random()<0.5?0:1;
+      var sum = a+b;
+      var result = sum===1 ? {name:"圣筊",base:82,note:"一阴一阳，神明允诺，此事可为",poem:"一俯一仰圣筊成，心中所问已有应。"}
+        : (sum===2 ? {name:"笑筊",base:52,note:"两阳为笑筊，意思未明，宜再斟酌",poem:"双阳笑筊意未决，问题还得再想一遍。"}
+                   : {name:"阴筊",base:26,note:"两阴为阴筊，此事不宜强求",poem:"双阴沉沉阴筊现，此路当下并不通畅。"});
+      var cups = $$(".cup");
+      cups[0].classList.toggle("yang",a===1); cups[1].classList.toggle("yang",b===1);
+      cups.forEach(function(c){ c.classList.remove("flip"); });
+      $("#stage .stage-tip").textContent = result.name + " · " + result.note;
+      return {mode:"jiao",modeName:"掷筊问事",base:result.base,sourceText:result.name,
+        baseNote:result.note,poem:result.poem,detail:"筊象 · "+result.name};
+    });
+  }
+
+  /* ========== 结果渲染 ========== */
+  function renderResult(r){
+    var chips = "";
+    if(r.found.length) chips += '<span class="chip">领域：'+esc(r.domain)+'</span>';
+    r.found.forEach(function(w){ chips += '<span class="chip">关键词：'+esc(w)+'</span>'; });
+    r.risks.forEach(function(w){ chips += '<span class="chip warn">顾虑：'+esc(w)+'</span>'; });
+    r.opps.forEach(function(w){ chips += '<span class="chip">机会：'+esc(w)+'</span>'; });
+    if(!chips) chips = '<span class="chip">领域：'+esc(r.domain)+'</span><span class="chip">未识别到特殊情绪词</span>';
+    var advice = r.advice.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join("");
+    $("#result").innerHTML =
+      '<div class="result-head"><div><div class="eyebrow">占问结果 · '+esc(r.modeName)+' · '+esc(r.time)+'</div>'+
+      '<h2>'+esc(r.sourceText)+'</h2><p class="poem">'+esc(r.poem)+'</p></div>'+
+      '<div class="stamp '+r.tier.cls+'">'+esc(r.tier.short)+'</div></div>'+
+      '<div class="score"><div class="score-top"><span>AI 决策指数</span><b>'+r.score+' / 100</b></div>'+
+      '<div class="track"><div class="fill" style="width:'+r.score+'%"></div></div></div>'+
+      '<div class="verdict">'+esc(r.tier.label)+'</div>'+
+      '<p class="analysis">'+esc(r.analysis)+'</p>'+
+      '<div class="section-title">识别到的关键信息</div><div class="chips">'+chips+'</div>'+
+      '<div class="section-title">给你的三条行动建议</div><ol class="advice">'+advice+'</ol>'+
+      '<div class="section-title">今日幸运锦囊</div><div class="lucky">'+
+        '<div><small>幸运色</small><b>'+esc(r.lucky.color)+'</b></div>'+
+        '<div><small>幸运数</small><b>'+r.lucky.number+'</b></div>'+
+        '<div><small>有利方位</small><b>'+esc(r.lucky.dir)+'</b></div>'+
+        '<div><small>吉时</small><b>'+esc(r.lucky.time)+'</b></div></div>'+
+      '<div class="actions"><button class="ghost" id="againBtn">用同一问题再问一次</button>'+
+      '<button class="ghost" id="copyBtn">复制解读</button></div>';
+    $("#result").hidden = false;
+    $("#againBtn").onclick = function(){ run(); };
+    $("#copyBtn").onclick = function(){
+      var text = "【"+r.sourceText+"】"+r.tier.label+"（决策指数 "+r.score+"）\n"+
+        "所问："+r.question+"\n"+r.poem+"\n"+r.analysis+"\n建议：\n"+r.advice.map(function(x,i){return (i+1)+". "+x;}).join("\n");
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){ $("#copyBtn").textContent="已复制"; },function(){ fallbackCopy(text); });
+      }else{ fallbackCopy(text); }
+    };
+    $("#result").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); $("#copyBtn").textContent="已复制"; }catch(e){ $("#copyBtn").textContent="复制失败"; }
+    document.body.removeChild(ta);
+  }
+
+  /* ========== 历史记录 ========== */
+  var KEY = "ai-fortune-history-v1";
+  function loadHistory(){ try{ return JSON.parse(localStorage.getItem(KEY)||"[]"); }catch(e){ return []; } }
+  function saveHistory(list){ try{ localStorage.setItem(KEY,JSON.stringify(list.slice(0,20))); }catch(e){} }
+  function pushHistory(r){
+    var list = loadHistory();
+    list.unshift(r);
+    saveHistory(list);
+    renderHistory();
+  }
+  function renderHistory(){
+    var list = loadHistory();
+    var box = $("#historyList");
+    if(!list.length){ box.innerHTML = '<div class="empty">还没有记录，先问一卦吧。</div>'; return; }
+    box.innerHTML = list.map(function(r,i){
+      return '<div class="history-item" data-i="'+i+'"><div><div class="q">'+esc(r.question)+'</div>'+
+        '<div class="meta">'+esc(r.modeName)+' · '+esc(r.sourceText)+' · '+esc(r.time)+'</div></div>'+
+        '<div class="s">'+r.score+' 分</div></div>';
+    }).join("");
+    $$(".history-item").forEach(function(el){
+      el.onclick = function(){ renderResult(list[Number(el.getAttribute("data-i"))]); };
+    });
+  }
+
+  /* ========== 交互 ========== */
+  var mode = "lot";
+  var running = false;
+  function run(){
+    if(running) return;
+    var q = $("#question").value.trim();
+    if(q.length<4){ $("#hint").textContent = "请至少写下 4 个字，把想问的事情说清楚一些。"; return; }
+    $("#hint").textContent = "";
+    running = true;
+    $("#startBtn").disabled = true;
+    $("#result").hidden = true;
+    var task = mode==="lot" ? animateLot() : (mode==="hex" ? animateHex() : animateJiao());
+    task.then(function(raw){
+      var res = interpret(q,raw);
+      renderResult(res);
+      pushHistory(res);
+    }).catch(function(e){
+      $("#hint").textContent = "起卦时出了点小问题，请再试一次。";
+      console.error(e);
+    }).then(function(){
+      running = false;
+      $("#startBtn").disabled = false;
+    });
+  }
+
+  $("#startBtn").onclick = run;
+  $$(".mode").forEach(function(btn){
+    btn.onclick = function(){
+      $$(".mode").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      mode = btn.getAttribute("data-mode");
+      $("#startBtn").textContent = mode==="lot" ? "诚 心 求 签" : (mode==="hex" ? "诚 心 起 卦" : "诚 心 掷 筊");
+    };
+  });
+  $$(".chip-btn").forEach(function(btn){
+    btn.onclick = function(){ $("#question").value = btn.getAttribute("data-q"); $("#hint").textContent=""; };
+  });
+  $("#question").addEventListener("keydown",function(e){
+    if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){ run(); }
+  });
+  $("#clearHistory").onclick = function(){
+    if(!loadHistory().length) return;
+    if(window.confirm("确定清空全部占问记录吗？")){ saveHistory([]); renderHistory(); }
+  };
+  renderHistory();
+})();
+</script>
+</body>
+</html>
